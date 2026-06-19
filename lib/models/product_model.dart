@@ -19,7 +19,9 @@ class ProductModel {
     return ProductModel(
       name: map['name'] ?? '',
       description: map['description'] ?? '',
-      price: map['price'] ?? 0,
+      price: map['price'] is int
+          ? map['price']
+          : int.tryParse(map['price'].toString()) ?? 0,
     );
   }
 

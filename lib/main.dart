@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:pertemuan10_2306041/pages/home_page.dart';
-import 'package:pertemuan10_2306041/pages/login_page.dart';
+import 'pages/login_page.dart';
+import 'pages/home_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -26,8 +26,9 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> checkLogin() async {
     final prefs = await SharedPreferences.getInstance();
-    isLogin = prefs.getBool('isLogin') ?? false;
+
     setState(() {
+      isLogin = prefs.getBool('isLogin') ?? false;
       isLoading = false;
     });
   }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pertemuan10_2306041/pages/product_detail_page.dart';
+import 'package:pertemuan10_2306041/pages/product_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'login_page.dart';
 import '../models/product_model.dart';
@@ -13,6 +15,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   String username = '';
   List<ProductModel> products = [];
+  int totalProducts = 0;
 
   @override
   void initState() {
@@ -23,6 +26,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> getUser() async {
     final prefs = await SharedPreferences.getInstance();
+
     setState(() {
       username = prefs.getString('username') ?? '';
     });
@@ -30,150 +34,22 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> loadProducts() async {
     final prefs = await SharedPreferences.getInstance();
-    List<String> productList = prefs.getStringList('products') ?? [];
+    final productList = prefs.getStringList('products') ?? [];
 
     setState(() {
-      products = productList
+      totalProducts = productList.length;
+      products = productList.reversed
+          .take(3)
           .map((item) => ProductModel.fromJson(item))
           .toList();
     });
   }
 
-  Future<void> saveProducts() async {
-    final prefs = await SharedPreferences.getInstance();
-    List<String> productList = products.map((item) => item.toJson()).toList();
-    await prefs.setStringList('products', productList);
-  }
-
-  Future<void> addProduct(ProductModel product) async {
-    setState(() {
-      products.add(product);
-    });
-
-    await saveProducts();
-  }
-
-  Future<void> updateProduct(int index, ProductModel product) async {
-    setState(() {
-      products[index] = product;
-    });
-
-    await saveProducts();
-  }
-
-  Future<void> deleteProduct(int index) async {
-    setState(() {
-      products.removeAt(index);
-    });
-
-    await saveProducts();
-  }
-
-  void showForm({ProductModel? product, int? index}) {
-    final formKey = GlobalKey<FormState>();
-
-    TextEditingController nameController = TextEditingController(
-      text: product?.name ?? '',
-    );
-
-    TextEditingController descriptionController = TextEditingController(
-      text: product?.description ?? '',
-    );
-
-    TextEditingController priceController = TextEditingController(
-      text: product?.price.toString() ?? '',
-    );
-
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(product == null ? 'Tambah Produk' : 'Edit Produk'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Nama',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Nama wajib diisi';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 15),
-              TextFormField(
-                controller: descriptionController,
-                decoration: const InputDecoration(
-                  labelText: 'Deskripsi',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Deskripsi wajib diisi';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 15),
-              TextFormField(
-                controller: priceController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Harga',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Harga wajib diisi';
-                  }
-
-                  if (int.tryParse(value) == null) {
-                    return 'Harga harus berupa angka';
-                  }
-
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) {
-                return;
-              }
-
-              final newProduct = ProductModel(
-                name: nameController.text.trim(),
-                description: descriptionController.text.trim(),
-                price: int.parse(priceController.text),
-              );
-
-              if (product == null) {
-                addProduct(newProduct);
-              } else {
-                updateProduct(index!, newProduct);
-              }
-
-              Navigator.pop(context);
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('username');
+    await prefs.clear();
+
+    if (!mounted) return;
 
     Navigator.pushReplacement(
       context,
@@ -185,11 +61,6 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFE0F7FA),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.teal,
-        onPressed: () => showForm(),
-        child: const Icon(Icons.add),
-      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -216,13 +87,14 @@ class _HomePageState extends State<HomePage> {
                     const CircleAvatar(
                       radius: 28,
                       backgroundImage: NetworkImage(
-                        "https://picsum.photos/id/64/4326/2884",
+                        'https://picsum.photos/id/64/4326/2884',
                       ),
                     ),
                     const SizedBox(width: 15),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             'Hai, Selamat Datang!',
@@ -234,11 +106,14 @@ class _HomePageState extends State<HomePage> {
                           const SizedBox(height: 5),
                           Row(
                             children: [
-                              Text(
-                                username,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
+                              Flexible(
+                                child: Text(
+                                  username,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -277,6 +152,28 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Total Semua Produk $totalProducts',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ProductPage(),
+                        ),
+                      ).then((_) => loadProducts());
+                    },
+                    child: const Text('Lihat Selengkapnya'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
               Expanded(
                 child: products.isEmpty
                     ? const Center(
@@ -312,28 +209,15 @@ class _HomePageState extends State<HomePage> {
                                   Text(product.description),
                                 ],
                               ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.edit,
-                                      color: Colors.orange,
-                                    ),
-                                    onPressed: () => showForm(
-                                      product: product,
-                                      index: index,
-                                    ),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ProductDetailPage(product: product),
                                   ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.delete,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () => deleteProduct(index),
-                                  ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
                           );
                         },
