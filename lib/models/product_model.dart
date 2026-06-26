@@ -4,11 +4,13 @@ class ProductModel {
   final String name;
   final String description;
   final int price;
+  final String image;
 
   ProductModel({
     required this.name,
     required this.description,
     required this.price,
+    required this.image,
   });
 
   Map<String, dynamic> toMap() {
@@ -19,14 +21,12 @@ class ProductModel {
     return ProductModel(
       name: map['name'] ?? '',
       description: map['description'] ?? '',
-      price: map['price'] is int
-          ? map['price']
-          : int.tryParse(map['price'].toString()) ?? 0,
+      price: map['price'] ?? 0,
+      image: map['image'] ?? '',
     );
   }
 
   String toJson() => jsonEncode(toMap());
-
   factory ProductModel.fromJson(String source) {
     return ProductModel.fromMap(jsonDecode(source));
   }

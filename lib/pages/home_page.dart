@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:pertemuan10_2306041/pages/product_detail_page.dart';
-import 'package:pertemuan10_2306041/pages/product_page.dart';
+import 'package:pertemuan10_2306041/widgets/product_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'login_page.dart';
 import '../models/product_model.dart';
+import 'product_detail_page.dart';
+import 'product_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -27,6 +28,8 @@ class _HomePageState extends State<HomePage> {
   Future<void> getUser() async {
     final prefs = await SharedPreferences.getInstance();
 
+    if (!mounted) return;
+
     setState(() {
       username = prefs.getString('username') ?? '';
     });
@@ -34,10 +37,12 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> loadProducts() async {
     final prefs = await SharedPreferences.getInstance();
-    final productList = prefs.getStringList('products') ?? [];
+    List<String> productList = prefs.getStringList('products') ?? [];
+    totalProducts = productList.length;
+
+    if (!mounted) return;
 
     setState(() {
-      totalProducts = productList.length;
       products = productList.reversed
           .take(3)
           .map((item) => ProductModel.fromJson(item))
@@ -47,6 +52,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
+
     await prefs.clear();
 
     if (!mounted) return;
@@ -87,7 +93,7 @@ class _HomePageState extends State<HomePage> {
                     const CircleAvatar(
                       radius: 28,
                       backgroundImage: NetworkImage(
-                        'https://picsum.photos/id/64/4326/2884',
+                        "https://picsum.photos/id/64/4326/2884",
                       ),
                     ),
                     const SizedBox(width: 15),
@@ -106,14 +112,11 @@ class _HomePageState extends State<HomePage> {
                           const SizedBox(height: 5),
                           Row(
                             children: [
-                              Flexible(
-                                child: Text(
-                                  username,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              Text(
+                                username,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -127,97 +130,64 @@ class _HomePageState extends State<HomePage> {
                         ],
                       ),
                     ),
-                    InkWell(
+                    GestureDetector(
                       onTap: logout,
                       child: Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(15),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.08),
-                              blurRadius: 8,
-                            ),
-                          ],
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.logout,
-                          size: 28,
                           color: Colors.red,
+                          size: 28,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
+
               const SizedBox(height: 20),
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Total Semua Produk $totalProducts',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                  Text(
+                    "Total Semua Product ${totalProducts.toString()}",
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   TextButton(
-                    onPressed: () {
-                      Navigator.push(
+                    onPressed: () async {
+                      await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => const ProductPage(),
                         ),
-                      ).then((_) => loadProducts());
+                      );
+                      loadProducts(); // refresh data setelah balik dari ProductPage
                     },
-                    child: const Text('Lihat Selengkapnya'),
+                    child: const Text("Lihat selengkapnya"),
                   ),
                 ],
               ),
               const SizedBox(height: 20),
               Expanded(
                 child: products.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'Belum ada produk',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                      )
+                    ? const Center(child: Text("Belum ada produk"))
                     : ListView.builder(
                         itemCount: products.length,
                         itemBuilder: (context, index) {
                           final product = products[index];
 
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.all(15),
-                              title: Text(
-                                product.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                          return ProductCard(
+                            product: product,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ProductDetailPage(product: product),
                               ),
-                              subtitle: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const SizedBox(height: 5),
-                                  Text('Rp ${product.price}'),
-                                  const SizedBox(height: 5),
-                                  Text(product.description),
-                                ],
-                              ),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        ProductDetailPage(product: product),
-                                  ),
-                                );
-                              },
                             ),
                           );
                         },
